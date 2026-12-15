@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "AllowlistEntry": {
+      "title": "AllowlistEntry",
+      "description": "Authorized @bu.ac.th account entry controlling application access and role.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 11,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@bu\\.ac\\.th$",
+          "description": "Canonical lowercase verified @bu.ac.th email matching the document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff"],
+          "description": "Assigned institutional role."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the account is currently permitted to access the application."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the allowlist entry was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the allowlist entry was last updated."
+        }
+      },
+      "required": ["email", "role", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/allowlist/{email}": {
+      "schema": {
+        "$ref": "#/entities/AllowlistEntry"
+      },
+      "description": "Allowlist documents keyed by canonical lowercase @bu.ac.th email address."
+    }
+  }
+}

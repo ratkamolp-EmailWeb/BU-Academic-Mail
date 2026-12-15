@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rich text editor placeholder */
+[contenteditable="true"]:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+[contenteditable="true"]:focus {
+  outline: none;
+}
+
+/* Consistent rich text rendering across editor and preview */
+.rich-editor-content {
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.rich-editor-content ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.35rem 0;
+}
+
+.rich-editor-content ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.35rem 0;
+}
+
+.rich-editor-content li {
+  margin: 0.15rem 0;
+}
+
+.rich-editor-content blockquote {
+  margin: 0.25rem 0 0.25rem 1.75rem;
+}
+
+.rich-editor-content a {
+  color: #0B57D0;
+  text-decoration: underline;
+}
+
+.rich-editor-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 0.5rem 0;
+  display: inline-block;
+}
+
+.rich-editor-content font[size="1"] {
+  font-size: 0.75rem;
+}
+
+.rich-editor-content font[size="2"] {
+  font-size: 0.8125rem;
+}
+
+.rich-editor-content font[size="3"] {
+  font-size: 0.875rem;
+}
+
+.rich-editor-content font[size="4"] {
+  font-size: 1rem;
+}
+
+.rich-editor-content font[size="5"] {
+  font-size: 1.125rem;
+}
+
+.rich-editor-content font[size="6"] {
+  font-size: 1.5rem;
+}
+
+.rich-editor-content font[size="7"] {
+  font-size: 1.875rem;
+}

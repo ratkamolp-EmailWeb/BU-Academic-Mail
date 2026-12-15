@@ -1,0 +1,90 @@
+rules_version = '2';
+
+// Candidate Firestore Security Rules for Module 2 (Authentication & Allowlist Access Control)
+// Project: bu-academic-mail
+// IMPORTANT: Review carefully and publish manually in Firebase Console. Do NOT deploy blindly.
+// All future collections (lists, drafts, templates, sendHistory, users, systemSettings) remain denied until Modules 3-6.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny for all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidAllowlistEmail(val) {
+      return val is string
+        && val.size() >= 11
+        && val.size() <= 128
+        && val.matches('^[a-z0-9._%+\\-]+@bu\\.ac\\.th$');
+    }
+
+    function hasVerifiedInstitutionalAuth() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && isValidAllowlistEmail(request.auth.token.email);
+    }
+
+    function allowlistDocPath(emailId) {
+      return /databases/$(database)/documents/allowlist/$(emailId);
+    }
+
+    function isActiveAllowlistedUser() {
+      return hasVerifiedInstitutionalAuth()
+        && exists(allowlistDocPath(request.auth.token.email))
+        && get(allowlistDocPath(request.auth.token.email)).data.email == request.auth.token.email
+        && get(allowlistDocPath(request.auth.token.email)).data.active == true
+        && get(allowlistDocPath(request.auth.token.email)).data.role in ['admin', 'staff'];
+    }
+
+    function isActiveAdmin() {
+      return isActiveAllowlistedUser()
+        && get(allowlistDocPath(request.auth.token.email)).data.role == 'admin';
+    }
+
+    function isValidAllowlistData(data, emailId) {
+      return data.keys().hasAll(['email', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'role', 'active', 'createdAt', 'updatedAt'])
+        && isValidAllowlistEmail(emailId)
+        && data.email is string
+        && data.email == emailId
+        && data.role in ['admin', 'staff']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /allowlist/{email} {
+      // Verified @bu.ac.th users may get ONLY their own allowlist entry (even if inactive or absent)
+      // so the UI can distinguish inactive/missing access. Active admins may get any entry.
+      allow get: if hasVerifiedInstitutionalAuth() && (
+        email == request.auth.token.email
+        || (isValidAllowlistEmail(email) && isActiveAdmin())
+      );
+
+      // Ordinary users (Staff) may NEVER list allowlist entries.
+      allow list: if isActiveAdmin();
+
+      // Active admins may create valid allowlist entries for OTHER @bu.ac.th users using server timestamps.
+      allow create: if isActiveAdmin()
+        && email != request.auth.token.email
+        && isValidAllowlistData(request.resource.data, email)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Active admins may update role/active for OTHER @bu.ac.th users; email and createdAt are immutable.
+      // Prevents self-demotion and self-disablement.
+      allow update: if isActiveAdmin()
+        && email != request.auth.token.email
+        && isValidAllowlistData(request.resource.data, email)
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'active', 'updatedAt']);
+
+      // Client-side deletion is denied; prefer disabling accounts (active: false).
+      allow delete: if false;
+    }
+  }
+}
